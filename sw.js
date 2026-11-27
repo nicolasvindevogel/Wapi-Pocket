@@ -1,6 +1,6 @@
 // WAPI POCKET V5 — cache statique uniquement; aucune réponse API/Supabase/Microsoft.
-const CACHE='wapi-pocket-v5-503-invoices';
-const STATIC=['./','./index.html','./app.js?v=503','./connected_modules.js?v=503','./mobile_modules.js?v=503','./gps.js?v=303','./styles.css?v=400','./mobile_v41.css?v=410','./pocket_plus.js?v=503','./v5_mobile.css?v=503','./v5_mobile.js?v=503','./manifest.webmanifest','./apple-touch-icon.png','./wapi-pocket-icon-v303-192.png','./wapi-pocket-icon-v303-512.png','./wapi-pocket-maskable-v303-512.png'];
+const CACHE='wapi-pocket-v5-504-invoice-search';
+const STATIC=['./','./index.html','./app.js?v=504','./connected_modules.js?v=504','./mobile_modules.js?v=504','./gps.js?v=303','./styles.css?v=400','./mobile_v41.css?v=410','./pocket_plus.js?v=504','./v5_mobile.css?v=504','./v5_mobile.js?v=504','./manifest.webmanifest','./apple-touch-icon.png','./wapi-pocket-icon-v303-192.png','./wapi-pocket-icon-v303-512.png','./wapi-pocket-maskable-v303-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{
   // A failure in a nonessential icon must not block the application update.
   await Promise.all(STATIC.map(async path=>{try{const res=await fetch(path,{cache:'reload'});if(res.ok)await c.put(path,res)}catch(_){}}));
