@@ -1,7 +1,7 @@
 {
   "name": "WAPI POCKET · WAPILOT",
   "short_name": "WAPI POCKET",
-  "description": "WAPI POCKET V3.0.3 — correction robuste du logo et des icônes",
+  "description": "WAPI POCKET V5 — WAPILOT complet adapté au smartphone",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
