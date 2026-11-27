@@ -13,6 +13,7 @@ Cette livraison repart de `WAPI_POCKET_V4_CONNECTED` et conserve ses connexions 
 - Préremplissage d’une tâche depuis une proposition IA et conservation du lien vers le mail source.
 - Ajout d’actions, d’échéances et d’éléments d’historique depuis le traitement mobile d’une tâche.
 - Facture fournisseur présentée avec le PDF original en premier, puis les données à vérifier et les actions OptiPro existantes.
+- Module Factures fournisseurs V5.03 remanié : filtres par statut, noms fournisseurs, analyse Gemini visible, formulaire unique sous le PDF, recherche dans les référentiels OptiPro et contrôles avant préparation/envoi.
 - Accès mobile aux modules complémentaires via les tables WAPILOT autorisées par les politiques Supabase/RLS.
 - PWA et cache hors ligne mis à jour pour la V5.
 
