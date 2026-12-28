@@ -1,5 +1,5 @@
 # WAPILOT Mobile — By Wapi-Syndik
-Version 1.0.0 • 28 décembre 2026 • application mobile indépendante
+Version 1.0.1 • 28 décembre 2026 • application mobile indépendante
 
 ## Démarrer sans installation de dépendances
 Décompressez l'archive dans un dossier séparé de WAPILOT Desktop.
@@ -44,3 +44,11 @@ Il n'y a pas de frais de publication pour utiliser la PWA depuis un lien HTTPS s
 ## Tests locaux
 `npm test` : vérifications de logique, portefeuille, dates Europe/Brussels, structure PDF et navigation de l'aperçu (26 vues), parcours simulé tâche/facture/mail.
 `npm run build` : copie des assets dans dist/ pour publication ou futur emballage Capacitor.
+
+## Mise à jour V1.0.1
+- Logo officiel et jeux d'icônes intégrés directement dans l'interface : plus de dépendance à un chargement SVG externe. Les icônes de l'écran d'accueil restent dans assets/.
+- Champs de référence des factures recherchables sur téléphone (fournisseur, compte, clé, exercice, TVA, copropriété). Le choix conserve l'identifiant réel.
+- Proposition de libellé et prestation OCR, comptes proposés par le mode account_match de Gemini, limité au référentiel réel classe 6. Les propositions restent soumises à confirmation et sauvegarde ; aucune écriture OptiPro automatique.
+- Fiche copropriété complète en consultation, depuis le profil canonique : identité, contacts, assurances, contrats et intervenants renseignés, comptabilité, codes d'accès et notes.
+- Filtrage par gestionnaire : Mes copropriétés, toutes les copropriétés accessibles, gestionnaires autorisés, sans gestionnaire. Ceci est un filtre de consultation, pas une extension des autorisations.
+- Publiez/remplacez **le contenu complet de public/** dans le projet PWA déjà créé. Ne remplacez pas WAPILOT Desktop. Après publication, fermez complètement la PWA puis relancez-la (et actualisez la page si nécessaire) pour charger le nouveau service worker.
