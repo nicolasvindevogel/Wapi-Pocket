@@ -1,4 +1,4 @@
-import {iso,scopedCopros} from './api.js?v=1.0.1';
+import {iso,scopedCopros} from './api.js?v=1.0.2';
 // Données inventées, isolées en mémoire. Aucun accès Supabase ni envoi en mode aperçu.
 const d=iso(),now=new Date().toISOString();
 const cs=[{id:'p1',name:'LES JARDINS',code:'0001',address:'Rue des Jardins, Mouscron',legacy_codes:['0001'],manager_user_id:'preview',mine:true,profile:{address:'Rue des Jardins',postal_code:'7700',city:'Mouscron',country:'Belgique',nettoyage:'Entreprise Démo',entry_codes:[{label:'Entrée principale',code:'EXEMPLE'}],notes:'Exemple fictif uniquement.'}},{id:'p2',name:'LES TERRASSES',code:'0002',address:'Avenue des Tilleuls, Tournai',legacy_codes:['0002'],manager_user_id:'preview',mine:true},{id:'p3',name:'LE CÈDRE',code:'0003',address:'Rue du Parc, Mouscron',legacy_codes:['0003'],manager_user_id:'colleague',mine:false}];
@@ -26,3 +26,29 @@ export class DemoAPI{
  async importInvoice(file,cid){const r={id:Date.now(),copro_id:cid,original_name:file.name,status:'incomplete',data:{},created_at:now,updated_at:now};this.i.unshift(r);return r} async analyzeInvoice(r){return {row:r,fields:{suggested_description:{value:'Entretien des parties communes',confidence:.99},service_description:{value:'Nettoyage des communs',confidence:.99},service_category:{value:'nettoyage',confidence:.99}},matched:null}} async accountSuggestions(){return [{account_id:'a1',confidence:.97,reason:'Entretien des communs · simulation'}]}
  async works(){return [{id:'w1',name:'Devis travaux — exemple.pdf',status:'à traiter'}]} async notary(){return []} async journal(){return []} async logout(){}
 }
+
+// Les interactions d’aperçu restent exclusivement en mémoire.
+Object.assign(DemoAPI.prototype,{
+ async mailDirectory(){return {boxes:[{email:'aperçu',name:'Boîte de démonstration',is_me:true}],folders:[{id:'work',displayName:'Dossiers à suivre'}],wellKnown:{}}},
+ async mailPage(folder,query){return {rows:(folder==='inbox'?this.m:[]).filter(m=>!query||JSON.stringify(m).toLowerCase().includes(query.toLowerCase())).map(m=>({...m,_mailbox:'aperçu',_folder:folder})),next:''}},
+ async mailMessage(id){const m=this.m.find(x=>x.id===id);if(!m)throw Error('Mail absent');return {...m,_mailbox:'aperçu',_attachments:m._attachments||[]}},
+ async sendMail(){return {ok:true}},async moveMail(m){this.m=this.m.filter(x=>x.id!==m.id);return {ok:true}},
+ async linkedMail(h){return this.mailMessage(h.mailGraphId)},
+ async newGedFolder(cid,name){return {id:crypto.randomUUID(),name}},async archiveMail(){return {ok:true}},
+ async record(kind,id){return (kind==='task'?this.t:this.s).find(x=>String(x.id)===String(id))},
+ async taskDetails(t,v){Object.assign(t,v);const n=t.history.find(x=>x.workflow);if(n)n.workflow.priority=v.priority;return t},
+ async completeTask(t,v,waiting){t.history.unshift({text:'Action effectuée : '+(v.note||''),date:d,author:'Nicolas',workflow:{next_action:v.next,due_date:v.due,waiting_response:waiting,wp65_no_next:!v.next,priority:t.priority}});return t},
+ async sinUpdate(r,p){Object.assign(r,p);return r},
+ async checklist(t){return t._checklist||[]},
+ async changeCheck(t,mode,v){const rows=t._checklist??=[];if(mode==='add')rows.push({id:crypto.randomUUID(),label:v.label,due_date:v.due,completed:false});else{const i=rows.findIndex(x=>x.id===v.id);if(i>=0){if(mode==='remove')rows.splice(i,1);else Object.assign(rows[i],mode==='toggle'?{completed:v.completed}:{label:v.label,due_date:v.due})}}return rows},
+ async recordContacts(kind,r){return r._contacts||[]},
+ async linkContact(kind,r,c){const a=r._contacts??=[];if(!a.some(x=>x.id===c.id))a.push({id:c.id,contact_name:c.display_name,contact_email:c.email,contact_phone:c.phone});return a},
+ async removeContact(kind,r,id){r._contacts=(r._contacts||[]).filter(x=>x.id!==id);return r._contacts},
+ async addRecordFile(kind,r,f){if(kind==='task')r.history.unshift({file:f.name,text:'Document ajouté (aperçu)',date:d});else r.attachments.push({name:f.name});return r},
+ async linkMail(kind,r,m){const n={date:d,text:'E-mail : '+m.subject,mailGraphId:m.id,mailMailbox:'aperçu',mailSubject:m.subject,mailFrom:m.from?.emailAddress?.name||'',mailBodyPreview:m.bodyPreview};(kind==='task'?r.history:r.actions).unshift(n);return r},
+ async calendarUsers(){return [{user_id:'preview',email:'preview@example.invalid',name:'Nicolas',is_me:true},{user_id:'colleague',email:'colleague@example.invalid',name:'Gestionnaire Démo'}]},
+ async calendarRange(start,end,emails){return this.ev.map(e=>({...e,_owner:e._owner||'preview@example.invalid',_ownerName:e._ownerName||'Nicolas'})).filter(e=>e.start.dateTime.slice(0,10)>=start&&e.start.dateTime.slice(0,10)<end&&(!emails.length||emails.includes(e._owner)))},
+ async eventWrite(v,old){const e={id:old?.id||crypto.randomUUID(),summary:v.title,start:{dateTime:v.date+'T'+v.start+':00'},end:{dateTime:(v.end_date||v.date)+'T'+v.end+':00'},location:v.location,description:v.note,_owner:v.user_email,_ownerName:v.user_email.startsWith('preview')?'Nicolas':'Gestionnaire Démo',extendedProperties:{private:{wapilot_context_id:v.context_id,wapilot_copro:v.copro,wapilot_context_type:v.type}}};this.ev=this.ev.filter(x=>x.id!==e.id);this.ev.push(e);return e},
+ async eventDelete(e){this.ev=this.ev.filter(x=>x.id!==e.id);return {ok:true}}
+});
+Object.assign(DemoAPI.prototype,{async classifyTargets(kind,cid){return kind==='works'?this.works(cid):kind==='lift'?this.lifts(cid):kind==='fire'?this.fires(cid):kind==='task'?this.tasks(cid):this.sinistres(cid)},async fireRequirements(){return []},async classifyAttachment(){return {id:crypto.randomUUID()}},async logReply(kind,id,m,v){const r=await this.record(kind,id);(kind==='task'?r.history:r.actions).unshift({mailOutgoing:true,mailSubject:v.subject,mailReplyText:v.body,text:'Réponse envoyée (aperçu)',date:d});return r}});

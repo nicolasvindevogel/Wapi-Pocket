@@ -1,5 +1,5 @@
 # WAPILOT Mobile — By Wapi-Syndik
-Version 1.0.1 • 28 décembre 2026 • application mobile indépendante
+Version 1.0.2 • 28 décembre 2026 • application mobile indépendante
 
 ## Démarrer sans installation de dépendances
 Décompressez l'archive dans un dossier séparé de WAPILOT Desktop.
@@ -52,3 +52,10 @@ Il n'y a pas de frais de publication pour utiliser la PWA depuis un lien HTTPS s
 - Fiche copropriété complète en consultation, depuis le profil canonique : identité, contacts, assurances, contrats et intervenants renseignés, comptabilité, codes d'accès et notes.
 - Filtrage par gestionnaire : Mes copropriétés, toutes les copropriétés accessibles, gestionnaires autorisés, sans gestionnaire. Ceci est un filtre de consultation, pas une extension des autorisations.
 - Publiez/remplacez **le contenu complet de public/** dans le projet PWA déjà créé. Ne remplacez pas WAPILOT Desktop. Après publication, fermez complètement la PWA puis relancez-la (et actualisez la page si nécessaire) pour charger le nouveau service worker.
+
+## Version 1.0.2 — Mails, agenda, tâches et sinistres
+- Mails : boîte Microsoft 365 et dossiers attribués, recherche serveur, pagination, non lus, lecture du corps et pièces jointes, nouveau message, réponse / réponse à tous, transfert, brouillon, déplacement, archive et corbeille. Les images distantes ne sont pas chargées automatiquement. Les mails liés à un dossier peuvent être relus ; les réponses depuis celui-ci sont tracées après confirmation Microsoft.
+- Classement : mail complet au format EML (avec pièces jointes), dépôt GED par dossier existant ou nouveau, association/création de tâche et sinistre avec copie des PJ ; classement d'une PJ dans travaux/devis, ascenseurs, prévention incendie (communs et exigences existantes), factures fournisseurs (PDF).
+- Agenda : jour, 5 jours, semaine, mois, équipe ; choix du calendrier autorisé, invités, liaison aux dossiers pris en charge (tâche, sinistre, fiche copropriété, mutation, travaux, ascenseur, incendie, mail). Modification date/heure/durée, suppression des événements modifiables, congés et fériés 08h à 18h en jours ouvrés. Les événements récurrents, journées entières et copies d'invitation ne sont pas modifiés depuis le mobile.
+- Dossiers : onglets suivi, fiche, documents, mails, contacts. Sous-actions de tâches, notes, statut, prochaine action, priorité, gestionnaire, pièces jointes, suivi technique et assurance du sinistre, historique et contacts existants. Les fonctions spécialisées de Desktop (découpage PDF par pages, exigences incendie privatives, mutations directes depuis un mail, édition d'annuaire, signatures riches et réglages Outlook spécifiques, déplacement tactile par glisser-redimensionner, tous les types de liens et séries d'événements) ne sont pas intégralement transposées dans cette livraison.
+- Compatibilité : réutilisation des Edge Functions et tables identifiées dans Desktop V10.83.45. Pas de migration Supabase, pas de déploiement Desktop, pas de changement dans les flux de facturation/extraits. Les tests Node couvrent les vues en aperçu et les contrats de requête simulés ; les droits/RLS et réponses réelles doivent être validés en local avec votre compte avant publication. Aucun mail, événement, import ni dossier réel n'a été créé pendant les tests.

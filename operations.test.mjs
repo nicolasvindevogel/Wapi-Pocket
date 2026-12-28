@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LiveAPI} from '../public/api.js';
+import {eml,mailReference,related,parseRelation,weekDays,sinWorkflow,sinStatus,attachmentFile} from '../public/operations.js';
+const example={id:'graph',_mailbox:'me@example.test',_folder:'inbox',subject:'Échange travaux',from:{emailAddress:{name:'Mme Démo',address:'demo@example.test'}},toRecipients:[{emailAddress:{address:'me@example.test'}}],body:{contentType:'text',content:'Bonjour\nMerci'},bodyPreview:'Bonjour',internetMessageId:'<abc@example.test>',receivedDateTime:'2026-12-28T10:00:00Z',_attachments:[{id:'a',name:'rapport.pdf',contentType:'application/pdf',size:4}]};
+test('Archivage EML réel, métadonnées Microsoft et références agenda Desktop',async()=>{
+ const original={id:'a',name:'rapport.pdf',contentType:'application/pdf',contentBytes:btoa('PDF!')};
+ const archive=eml(example,[original]),str=await archive.text();assert.equal(archive.type,'message/rfc822');assert.match(str,/Content-Type: multipart\/mixed/);assert.match(str,/filename="rapport.pdf"/);assert.match(str,/UERG IQ==|UERGIQ==/);
+ assert.equal(await attachmentFile(original).text(),'PDF!');assert.equal(mailReference(example).mailGraphId,'graph');assert.equal(mailReference(example).mailInternetMessageId,'<abc@example.test>');assert.deepEqual(parseRelation(related('task',{id:123,copro:'[001] TEST'})),{kind:'task',id:'123',copro:'[001] TEST',hint:''});
+});
+test('Congés jours ouvrés et progression sinistre sur les règles Desktop',()=>{
+ assert.deepEqual(weekDays('2026-12-25','2026-12-29'),['2026-12-25','2026-12-28','2026-12-29']);assert.throws(()=>weekDays('2026-12-29','2026-12-25'));
+ const w=sinWorkflow({status:'expertise'});assert.equal(sinStatus(w),'expertise');w.technical.repairs_done=true;w.insurance.closed=true;assert.equal(sinStatus(w),'cloture');
+});
+test('Microsoft : lecture paginée, pièces, réponse à tous, refus de boîte non autorisée',async()=>{
+ const a=new LiveAPI(),calls=[];a.user={id:'u',email:'me@example.test'};a.profile={role:'gestionnaire'};a.box='me@example.test';a.mailboxes=[{email:a.box,is_me:true}];
+ a.invoke=async(fn,data,write)=>{calls.push({fn,data,write});switch(data.action){case'messages':case'search_messages':case'results_page':return {messages:[example],next_link:'cursor'};case'message':return {message:example,attachments:example._attachments};case'attachment':return {attachment:{contentBytes:'UERGIQ=='}};case'replyall':return {ok:true};default:throw Error(data.action)}};
+ const p=await a.mailPage('inbox','travaux');assert.equal(p.next,'cursor');await a.mailPage('inbox','travaux',p.next);assert.equal(calls.at(-1).data.action,'results_page');const m=await a.mailMessage('graph');assert.equal(m._attachments[0].id,'a');assert.equal((await a.mailAttachment(m,'a')).contentBytes,'UERGIQ==');await a.sendMail('replyall',m,{to:'demo@example.test',cc:'c@example.test',subject:'RE: test',body:'Bonjour'},[new File(['test'],'test.txt',{type:'text/plain'})]);assert.equal(calls.at(-1).data.action,'replyall');assert.equal(calls.at(-1).data.attachments[0].contentBytes,btoa('test'));assert.equal(calls.at(-1).write,true);await assert.rejects(a.mailMessage('graph','forbidden@example.test'),/non autorisée/);
+});
+test('Google : agenda du collègue et lien de dossier conservés, invitation protégée',async()=>{
+ const a=new LiveAPI(),calls=[];a.user={id:'u',email:'me@example.test'};a.profile={role:'gestionnaire'};a.invoke=async(fn,data,write)=>{calls.push({fn,data,write});if(data.action==='users')return {users:[{user_id:'u',email:a.user.email,is_me:true},{user_id:'c',email:'c@example.test'}]};if(data.action==='create')return {event:{id:'g'}};if(data.action==='events')return {events:[{id:'g',start:{dateTime:'2026-12-28T08:00:00+01:00'}}]};if(data.action==='event')return {event:{id:'g',organizer:{email:'other@example.test',self:false},start:{dateTime:'2026-12-28T08:00:00+01:00'}}};throw Error(data.action)};
+ const v={user_email:'c@example.test',date:'2026-12-28',end_date:'2026-12-28',start:'08:00',end:'09:00',title:'Visite',guests:'g@example.test',context_id:related('sinistre',{id:11,copro:'ACP'}),copro:'ACP',type:'rdv'};await a.eventWrite(v);const body=calls.at(-1).data;assert.equal(body.user_email,'c@example.test');assert.equal(body.start,'2026-12-28T07:00:00.000Z');assert.equal(body.context_id,v.context_id);assert.equal(body.send_updates,'all');const ev=await a.calendarRange('2026-12-28','2026-12-29',['c@example.test']);assert.equal(ev[0]._owner,'c@example.test');await assert.rejects(a.eventWrite(v,{id:'g',_owner:'c@example.test'}),/organisateur/);
+});

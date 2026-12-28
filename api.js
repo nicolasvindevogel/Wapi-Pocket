@@ -1,6 +1,6 @@
-import {accountRequest,accountCatalog,validAccountCandidates} from './invoice-ai.js?v=1.0.1';
-import {invoiceProposal} from './rules.js?v=1.0.1';
-import {CONFIG} from './config.js?v=1.0.1';
+import {accountRequest,accountCatalog,validAccountCandidates} from './invoice-ai.js?v=1.0.2';
+import {invoiceProposal} from './rules.js?v=1.0.2';
+import {CONFIG} from './config.js?v=1.0.2';
 export const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export const key=v=>norm(v).replace(/^\[[^\]]+\]\s*/,'').replace(/[^a-z0-9]/g,'');
 export const iso=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
@@ -95,3 +95,16 @@ export class LiveAPI{
  async journal(cid){return this.scope(await this.rows('web_copro_journal'),cid)}
 }
 function escapeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+import {installOperations} from './operations.js?v=1.0.2';
+installOperations(LiveAPI,{brusselsDate,matchesCopro});
+LiveAPI.prototype.completeTask=async function(t,v,waiting,operation){
+ const fresh=await this.record('task',t.id),old=workflow(t),now=workflow(fresh);
+ if(old.next!==now.next||old.due!==now.due)throw Error('La prochaine action a changé. Actualisez le dossier.');
+ if(!old.next)throw Error('Aucune action à terminer.');
+ const a=taskIdentity(fresh),next=String(v.next||'').trim(),r=await this.rpc('wp65_complete_action',{p_kind:'task',p_id:a.p_task_id_text,p_legacy:a.p_legacy_id,p_key:operation,p_expected:old.next,p_expected_due:old.due||'',p_next:next,p_due:next?v.due||null:null,p_note:String(v.note||'').trim(),p_waiting:!!next&&waiting},true);
+ if(r?.applied!==true&&r?.updated!==true&&r?.entry?.source!=='wp65_action_completed')throw Error('Action non confirmée. Actualisez le dossier.');
+ return this.record('task',t.id);
+};
+import {installClassifications} from './operations.js?v=1.0.2';
+installClassifications(LiveAPI);
